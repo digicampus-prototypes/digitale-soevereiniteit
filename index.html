@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Inventarisatie van 61+ overheidsdocumenten over digitale autonomie en soevereiniteit (2019–2026)" />
+  <meta property="og:title" content="Digitale Soevereiniteit – Overheidsdocumenten" />
+  <meta property="og:description" content="61+ beleidsdocumenten: van EU-strategie tot gemeentemotie, in kaart gebracht in 5 beleidsmatige fasen." />
+  <title>Digitale Soevereiniteit – Overheidsdocumenten</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>" />
+
+  <!-- React 18 + ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel standalone for JSX transpilation (no build step required) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: #0c0f14;
+      color: #cdd6e0;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    ::selection { background: #4a9eff44; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0c0f14; }
+    ::-webkit-scrollbar-thumb { background: #2a3444; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3a4a5e; }
+    input::placeholder { color: #4a5a6e; }
+    button, select { outline: none; font-family: inherit; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(7px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* Horizontally scrollable filter rows without visible scrollbar */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      align-items: center;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    @media (max-width: 600px) {
+      .hide-mobile { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useRef, useEffect, useCallback } = React;
+
+    /* =========================================================
+       DOCUMENTS DATA
+    ========================================================= */
+    const DOCUMENTS = [
+      // === EU-LEVEL ===
+      { id: 1,  title: "Shaping Europe's Digital Future", author: "European Commission", date: "2020-02-19", level: "EU", type: "Strategie", url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex:52020DC0067", description: "Overkoepelende EU digitale strategie 2020–2025 met expliciete verwijzing naar 'Europese technologische soevereiniteit'." },
+      { id: 2,  title: "A European Strategy for Data", author: "European Commission", date: "2020-02-19", level: "EU", type: "Strategie", url: "https://op.europa.eu/en/publication-detail/-/publication/4c34e6f9-5391-11ea-aece-01aa75ed71a1/language-en", description: "Visie op een Europese datamarkt, vermindering van afhankelijkheid van niet-EU digitale oplossingen." },
+      { id: 3,  title: "White Paper on Artificial Intelligence", author: "European Commission", date: "2020-02-19", level: "EU", type: "Strategie", url: "https://ec.europa.eu/info/publications/white-paper-artificial-intelligence-european-approach-excellence-and-trust_en", description: "EU-benadering van AI-regulering ter ondersteuning van technologische soevereiniteit." },
+      { id: 4,  title: "Digital Sovereignty for Europe (EPRS Briefing)", author: "Europees Parlement (EPRS)", date: "2020-07-01", level: "EU", type: "Rapport", url: "https://www.europarl.europa.eu/thinktank/de/document/EPRS_BRI(2020)651992", description: "Onderzoeksbriefing over de Europese zoektocht naar digitale soevereiniteit: data, cybersecurity, AI, cloud en 5G." },
+      { id: 5,  title: "Open Source Software Strategy 2020–2023: Think Open", author: "European Commission (DG DIGIT)", date: "2020-10-21", level: "EU", type: "Strategie", url: "https://commission.europa.eu/system/files/2023-02/en_ec_open_source_strategy_2020-2023.pdf", description: "Koppelt open source expliciet aan digitale soevereiniteit: open code helpt de Commissie 'in control' te blijven." },
+      { id: 6,  title: "EU Cybersecurity Strategy for the Digital Decade", author: "EC & Hoge Vertegenwoordiger", date: "2020-12-16", level: "EU", type: "Strategie", url: "https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX:52020JC0018", description: "Cybersecuritystrategie met 'technologische soevereiniteit en leiderschap' als eerste pijler." },
+      { id: 7,  title: "2030 Digital Compass: The European Way for the Digital Decade", author: "European Commission", date: "2021-03-09", level: "EU", type: "Strategie", url: "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:52021DC0118", description: "Vlaggenschip-mededeling met 2030-doelen: EU moet 'digitaal soeverein in een open wereld' worden." },
+      { id: 8,  title: "Path to the Digital Decade (Wetgevingsvoorstel)", author: "European Commission", date: "2021-09-15", level: "EU", type: "Uitvoeringsplan", url: "https://www.europarl.europa.eu/thinktank/en/document/EPRS_BRI(2022)733519", description: "Governancekader voor 2030-doelen met 'digitale soevereiniteit op open wijze' als algemeen doel." },
+      { id: 9,  title: "Decision (EU) 2022/2481: Digital Decade Policy Programme 2030", author: "Europees Parlement & Raad", date: "2022-12-14", level: "EU", type: "Uitvoeringsplan", url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022D2481", description: "Bindende wetgeving met Digital Decade targets en EDIC-framework. 'Digitale soevereiniteit op open wijze' als doel." },
+      { id: 10, title: "European Declaration on Digital Rights and Principles", author: "EP, Raad & Commissie", date: "2023-01-23", level: "EU", type: "Strategie", url: "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32023C0123(01)", description: "Interinstitutionele verklaring over digitale rechten en principes, inclusief digitale soevereiniteit." },
+      { id: 11, title: "Report on European Technological Sovereignty and Digital Infrastructure", author: "Europees Parlement (ITRE)", date: "2025-06-01", level: "EU", type: "Rapport", url: "https://www.europarl.europa.eu/doceo/document/A-10-2025-0107_EN.html", description: "Landmark-rapport: EU afhankelijk van niet-EU voor >80% digitale producten. Roept op tot uitgebreid beleid." },
+      { id: 12, title: "Cloud Sovereignty Framework (€180M Tender)", author: "European Commission", date: "2025-10-10", level: "EU", type: "Uitvoeringsplan", url: "https://commission.europa.eu/news-and-media/news/commission-moves-forward-cloud-sovereignty-eur-180-million-tender-2025-10-10_en", description: "Acht soevereiniteitsdoelstellingen voor EU-cloudinkoop, contracten voor maximaal vier aanbieders." },
+
+      // === RIJKSOVERHEID ===
+      { id: 13, title: "Kamerbrief 'Open, tenzij' – Vrijgeven broncode overheidssoftware", author: "Staatssecretaris Knops (BZK)", date: "2020-04-17", level: "Rijksoverheid", type: "Kamerbrief", url: "https://zoek.officielebekendmakingen.nl/kst-26643-904.html", description: "Fundament 'open, tenzij'-beleid voor overheidssoftware. Alle overheidsorganisaties moeten broncode vrijgeven." },
+      { id: 14, title: "I-strategie Rijk 2021–2025", author: "CIO Rijk / BZK", date: "2021-09-01", level: "Rijksoverheid", type: "Strategie", url: "https://www.digitaleoverheid.nl/overzicht-van-alle-onderwerpen/i-strategie-rijk-2021-2025/", description: "Rijksbrede IT-strategie met 10 prioriteitsthema's, waaronder digitale weerbaarheid en transparantie." },
+      { id: 15, title: "Rijksbreed Cloudbeleid 2022", author: "Staatssecretaris Van Huffelen (BZK)", date: "2022-08-29", level: "Rijksoverheid", type: "Kamerbrief", url: "https://www.tweedekamer.nl/kamerstukken/brieven_regering/detail?id=2022Z15892&did=2022D33299", description: "Nieuw cloudbeleid: publieke cloud toegestaan onder strikte voorwaarden. Later zwaar bekritiseerd." },
+      { id: 16, title: "Implementatiekader risicoafweging cloudgebruik", author: "BZK", date: "2023-01-05", level: "Rijksoverheid", type: "Uitvoeringsplan", url: "https://www.rijksoverheid.nl/documenten/rapporten/2023/01/05/implementatiekader-risicoafweging-cloudgebruik", description: "Operationeel kader voor risicoafweging bij cloudgebruik door de overheid." },
+      { id: 17, title: "Werkagenda Waardengedreven Digitaliseren", author: "Staatssecretaris Van Huffelen (BZK)", date: "2022-11-04", level: "Rijksoverheid", type: "Strategie", url: "https://www.digitaleoverheid.nl/document/werkagenda-waardengedreven-digitaliseren/", description: "Kabinetsagenda waardengedreven digitalisering in vijf programmalijnen. Voorloper van de NDS." },
+      { id: 18, title: "Strategie Digitale Economie", author: "Minister Adriaansens (EZK)", date: "2022-11-01", level: "Rijksoverheid", type: "Strategie", url: "https://open.overheid.nl/documenten/66efd902-70dd-4663-ad9f-6524cfdac434/file", description: "Digitale economiestrategie tot 2030. Behandelt 'digitale open strategische autonomie' (DOSA)." },
+      { id: 19, title: "Agenda Digitale Open Strategische Autonomie (DOSA)", author: "Ministerie van EZK", date: "2023-10-17", level: "Rijksoverheid", type: "Strategie", url: "https://www.rijksoverheid.nl/documenten/kamerstukken/2023/10/17/kamerbrief-aanbieden-agenda-digitale-open-strategische-autonomie-coco-5-oktober", description: "De nationale DOSA-agenda: 10 beleidsprioriteiten waaronder halfgeleiders, cloud, AI, quantum en open source." },
+      { id: 20, title: "Geactualiseerde Werkagenda Waardengedreven Digitaliseren 2024", author: "Staatssecretaris Van Huffelen (BZK)", date: "2023-12-22", level: "Rijksoverheid", type: "Uitvoeringsplan", url: "https://www.rijksoverheid.nl/documenten/rapporten/2023/12/22/geactualiseerde-werkagenda-waardengedreven-digitaliseren-voor-2024", description: "Geactualiseerde werkagenda met 17 prioriteiten in 5 sporen, inclusief generatieve AI en open strategische autonomie." },
+      { id: 21, title: "Kamerbrief digitale gemeenschapsgoederen", author: "Staatssecretaris Van Huffelen (BZK)", date: "2024-06-01", level: "Rijksoverheid", type: "Kamerbrief", url: "https://zoek.officielebekendmakingen.nl/kst-26643-1057.html", description: "Beleid voor digitale commons (open source, open data, open standaarden). Investeringen via NLnet en SIDN Fonds." },
+      { id: 22, title: "Initiatiefnota 'Wolken aan de Horizon'", author: "Six Dijkstra (NSC) & Kathmann (GL-PvdA)", date: "2024-06-19", level: "Rijksoverheid", type: "Rapport", url: "https://www.tweedekamer.nl/kamerstukken/detail?id=2024Z10762&did=2024D25526", description: "Parlementair initiatief over gevaren van cloud-hyperscaler-afhankelijkheid. Stelt Rijkscloud voor tegen 2029." },
+      { id: 23, title: "Public cloud en de Rijksoverheid in de praktijk (ADR)", author: "Auditdienst Rijk", date: "2024-10-24", level: "Rijksoverheid", type: "Rapport", url: "https://www.auditdienstrijk.nl/documenten/2024/oktober/24/public-cloud-en-de-rijksoverheid", description: "ADR-rapport over de praktijk van public cloud bij de Rijksoverheid, aanvullend op Rekenkameronderzoek." },
+      { id: 24, title: "Evaluatie Rijksbreed Cloudbeleid", author: "CIO Rijk / BZK", date: "2024-10-01", level: "Rijksoverheid", type: "Kamerbrief", url: "https://zoek.officielebekendmakingen.nl/kst-26643-1225.html", description: "Evaluatie: cloudbeleid nog niet volledig geïmplementeerd. Behoefte aan duidelijkere richtlijnen voor soevereiniteit." },
+      { id: 25, title: "Kamerbrief uitgangspunten NDS (Startbrief Digitalisering)", author: "Staatssecretaris Szabó (BZK)", date: "2024-11-07", level: "Rijksoverheid", type: "Kamerbrief", url: "https://www.rijksoverheid.nl/documenten/kamerstukken/2024/11/07/tk-startbrief-digitalisering", description: "Aankondigt de nieuwe Nederlandse Digitaliseringsstrategie met digitale weerbaarheid en autonomie." },
+      { id: 26, title: "Het Rijk in de cloud – Donkere wolken pakken samen", author: "Algemene Rekenkamer", date: "2025-01-15", level: "Adviesorgaan", type: "Rapport", url: "https://www.rekenkamer.nl/publicaties/rapporten/2025/01/15/het-rijk-in-de-cloud", description: "Vernietigend rapport: Rijk ging 'ondoordacht' de cloud in. 67% kritieke clouddiensten zonder risicoanalyse." },
+      { id: 27, title: "Kabinetsreactie Initiatiefnota Wolken aan de Horizon", author: "Minister Beljaarts & Staatssecretaris Szabó", date: "2025-01-17", level: "Rijksoverheid", type: "Kamerbrief", url: "https://www.rijksoverheid.nl/documenten/kamerstukken/2025/01/17/kamerbrief-initiatiefnota-wolken-aan-de-horizon", description: "Kabinetsreactie op Wolken aan de Horizon, verwijzend naar cloudbeleid, DOSA en soevereiniteitsoverwegingen." },
+      { id: 28, title: "Kamerbrief toestemming technische briefing digitale soevereiniteit", author: "Staatssecretaris Szabó (BZK)", date: "2025-02-14", level: "Rijksoverheid", type: "Kamerbrief", url: "https://www.rijksoverheid.nl/documenten/kamerstukken/2025/02/14/kamerbrief-over-toestemming-deelname-aan-technische-briefing-digitale-soevereiniteit-rijksoverheid", description: "Toestemming voor briefing Commissie Digitale Zaken over digitale soevereiniteit en migraties naar buitenlandse IT." },
+      { id: 29, title: "Strategie Digitale Economie – Voortgangsrapportage 2024", author: "Minister Beljaarts (EZ)", date: "2025-03-01", level: "Rijksoverheid", type: "Rapport", url: "https://open.overheid.nl/documenten/bd02c79a-dde9-4598-bc2e-56e5626fb72e/file", description: "Voortgangsrapportage met aandacht voor DOSA en geopolitieke ontwikkelingen rond strategische afhankelijkheden." },
+      { id: 30, title: "Moties debat migraties overheids-ICT (9 moties)", author: "Diverse Tweede Kamerleden", date: "2025-03-13", level: "Rijksoverheid", type: "Motie", url: "https://www.pianoo.nl/nl/actueel/nieuws/minister-van-bzk-en-digitalisering-presenteert-plan-van-aanpak-inzake-moties-debat", description: "9 aangenomen moties: stop migraties naar US hyperscalers, bereid Rijkscloud voor, investeer in Europese alternatieven." },
+      { id: 31, title: "Kamerbrief plan van aanpak aangenomen moties", author: "Staatssecretaris Szabó (BZK)", date: "2025-04-01", level: "Rijksoverheid", type: "Kamerbrief", url: "https://www.tweedekamer.nl/kamerstukken/brieven_regering/detail?id=2025D15221&did=2025D15221", description: "Uitvoeringsplan voor maart 2025-moties: soevereiniteitseisen in herzien cloudbeleid en IT-sourcingstrategie." },
+      { id: 32, title: "Monitor Open Standaarden 2025", author: "Forum Standaardisatie", date: "2025-06-01", level: "Rijksoverheid", type: "Rapport", url: "https://www.ictmagazine.nl/nieuws/overheid-vraagt-te-weinig-om-verplichte-open-standaarden/", description: "Stagnatie: slechts ~50% verplichte open standaarden gevraagd in aanbestedingen. Waarschuwt voor vendor lock-in." },
+      { id: 33, title: "De Nederlandse Digitaliseringsstrategie – Samen versnellen", author: "Staatssecretaris Van Marum (BZK)", date: "2025-07-04", level: "Rijksoverheid", type: "Strategie", url: "https://www.rijksoverheid.nl/documenten/rapporten/2025/07/04/nederlandse-digitaliseringsstrategie", description: "Overkoepelende nationale digitaliseringsstrategie. 7 prioriteiten waaronder digitale autonomie en soevereine cloud." },
+      { id: 34, title: "EDIC Digitale Gemeenschapsgoederen", author: "Rijksoverheid / EC", date: "2025-10-30", level: "Rijksoverheid", type: "Uitvoeringsplan", url: "https://www.rijksoverheid.nl/actueel/nieuws/2025/10/30/frankrijk-duitsland-italie-en-nederland-starten-consortium-voor-digitale-gemeenschapsgoederen", description: "Europees consortium voor digitale commons, mede opgericht door NL (voorzitter), FR, DE, IT." },
+      { id: 35, title: "Visie Digitale autonomie en soevereiniteit van de overheid", author: "Staatssecretaris Van Marum (BZK), Ministerraad", date: "2025-12-18", level: "Rijksoverheid", type: "Strategie", url: "https://www.rijksoverheid.nl/documenten/rapporten/2025/12/18/bijlage-2-visie-digitale-autonomie-en-soevereiniteit-van-de-overheid", description: "Definitieve kabinetsvisie: autonomie = kunnen kiezen en wisselen; soevereiniteit = controle onder NL/EU-recht." },
+
+      // === GEMEENTEN ===
+      { id: 36, title: "Motie 'Nijmegen Digitaal Onafhankelijk'", author: "Gemeente Nijmegen (GroenLinks)", date: "2019-11-01", level: "Gemeente", type: "Motie", url: "https://nijmegen.groenlinks.nl/nieuws/nijmegen-kiest-voor-onafhankelijkheid-met-open-ict", description: "Unaniem aangenomen motie voor open standaarden en open source. Erkend door EU OSOR. Precursor 2020–2025 golf." },
+      { id: 37, title: "Delftse principes voor digitale soevereiniteit", author: "Gemeente Delft (STIP, D66, GroenLinks e.a.)", date: "2021-11-01", level: "Gemeente", type: "Raadsbesluit", url: "https://ibestuur.nl/artikel/delftse-principes-voor-digitale-soevereiniteit/", description: "Pionierswerk: 5 principes voor digitale soevereiniteit. Nationaal en internationaal als template gebruikt." },
+      { id: 38, title: "Initiatiefvoorstel 'Amsterdam Digitaal Onafhankelijk'", author: "Gemeente Amsterdam (GroenLinks)", date: "2024-03-01", level: "Gemeente", type: "Raadsbesluit", url: "https://amsterdam.groenlinks.nl/nieuws/voorstel-amsterdam-digitaal-onafhankelijk-aangenomen", description: "Unaniem aangenomen: onderzoek digitale onafhankelijkheid 2030. €130M/jaar IT-uitgaven, 100% Microsoft-cloud." },
+      { id: 39, title: "Motie 'Digitale soevereiniteit Europese cloud' (Waterschap AGV)", author: "Waterschap Amstel, Gooi en Vecht (PvdD)", date: "2024-10-01", level: "Gemeente", type: "Motie", url: "https://amstelgooienvecht.partijvoordedieren.nl/moties/motie-digitale-soevereiniteit-door-europese-open-source-clouddiensten", description: "Waterschapsmotie die de Delftse principes overneemt en Europese cloudinitiatieven steunt." },
+      { id: 40, title: "VNG Digitale Agenda Gemeenten 2028", author: "VNG", date: "2024-09-01", level: "Gemeente", type: "Strategie", url: "https://vng.nl/nieuws/gemeenten-zetten-koers-naar-collectieve-digitalisering", description: "Opvolger van 2020-editie. Weg van vendor-afhankelijkheden naar digitale soevereiniteit met Common Ground." },
+      { id: 41, title: "Verkenning Digitale Autonomie Amsterdam", author: "Gemeente Amsterdam", date: "2025-03-05", level: "Gemeente", type: "Rapport", url: "https://openresearch.amsterdam/image/2025/4/3/verkenning_digitale_autonomie_5_maart_2025.pdf", description: "42 pagina's: hoe Amsterdam digitaal onafhankelijk wordt. ~20.000 werkplekken, 1.300 applicaties in kaart." },
+      { id: 42, title: "Consultatieversie Programmaplan Common Ground 2025", author: "VNG", date: "2025-01-01", level: "Gemeente", type: "Uitvoeringsplan", url: "https://commonground.nl/attachment/entity/cd0e6703-cc9a-4d9b-af9f-d391681bb697", description: "Programmaplan Common Ground: modernisering gemeentelijke IT met digitale autonomie en datasoevereiniteit als kern." },
+      { id: 43, title: "Motie 'Digitale soevereiniteit gemeente Lelystad'", author: "Gemeente Lelystad", date: "2025-06-01", level: "Gemeente", type: "Motie", url: "https://lelystad.bestuurlijkeinformatie.nl/Reports/Item/321ba391-5b54-44eb-8370-e26056c70d48", description: "Unaniem aangenomen motie, wordt verwerkt in IV-strategie 2026–2030." },
+      { id: 44, title: "Informatiebrief digitale soevereiniteit gemeente Oss", author: "Gemeente Oss (College B&W)", date: "2025-06-01", level: "Gemeente", type: "Raadsbesluit", url: "https://oss.bestuurlijkeinformatie.nl/Document/View/5b3f9b39-9c7e-4ad1-b775-749d9531d68c", description: "Raadsinformatiebrief over implementatie digitale soevereiniteit via Common Ground en aansluiting bij NDS." },
+      { id: 45, title: "VNG Resolutie 'Als één sterke bestuurslaag regie op de Digitale Samenleving'", author: "VNG", date: "2025-06-01", level: "Gemeente", type: "Raadsbesluit", url: "https://vng.nl/artikelen/resolutie-als-een-sterke-bestuurslaag-regie-op-de-digitale-samenleving", description: "Aangenomen door 99,44% van gemeenten. Minstens 80% collectief organiseren met digitale autonomie als rode draad." },
+      { id: 46, title: "VNG Agenda Digitale Veiligheid 2028", author: "VNG", date: "2025-06-01", level: "Gemeente", type: "Strategie", url: "https://veiligesmartcities.nl/documents/vng-lanceert-agenda-digitale-veiligheid-2028-digitale-veiligheid-als-norm-in-gemeenten/", description: "Collectieve aanpak digitale veiligheid voor alle gemeenten, gekoppeld aan Digitale Agenda Gemeenten 2028." },
+      { id: 47, title: "VNG Position Paper Digitale Autonomie", author: "VNG", date: "2025-10-01", level: "Gemeente", type: "Rapport", url: "https://vng.nl/nieuws/meer-regie-nodig-op-technologie-voor-digitale-autonomie", description: "Gemeenten moeten digitale autonomie versterken via collectivisering van AI, cloud en digitale veiligheid." },
+      { id: 48, title: "Amsterdam Sourcing- en Cloudstrategie 2026–2030", author: "Gemeente Amsterdam", date: "2025-12-01", level: "Gemeente", type: "Strategie", url: "https://www.dutchitleaders.nl/news/723408/gemeente-amsterdam-kiest-voor-digitale-autonomie", description: "Principe 'autonoom, tenzij'. Soevereine Europese cloud als standaard voor bedrijfskritische systemen." },
+      { id: 49, title: "Amsterdam Meerjarenstrategie Digitale Autonomie", author: "Gemeente Amsterdam", date: "2025-12-01", level: "Gemeente", type: "Strategie", url: "https://www.amsterdam.nl/bestuur-organisatie/college/wethouder/alexander-scholtes-d66/persberichten-nieuws-alexander-scholtes/gemeente-zet-meerjarenstrategie-stappen/", description: "Meerjarenstrategie: 30% cloud op NL/EU-platforms in 2035. 2026 pilots met niet-Amerikaanse werkomgevingen." },
+      { id: 50, title: "Motie 'Digitale soevereiniteit – Europese cloud boven Amerikaanse' Haarlem", author: "Gemeente Haarlem (D66, PvdA, GroenLinks e.a.)", date: "2026-01-01", level: "Gemeente", type: "Motie", url: "https://gemeentebestuur-haarlem.notubiz.nl/document/16535827/3/16_02+Motie+vreemd+Digitale+soevereiniteit+-+Europese+cloud+boven+Amerikaanse+D66+AP+PvdA+GLH+PvdD+FP", description: "Vraagt vertraging cloudtransitie naar Amerikaanse aanbieders en versnelling naar Europese alternatieven." },
+
+      // === ADVIESORGANEN ===
+      { id: 51, title: "CSR Advies 'Nederlandse Digitale Autonomie en Cybersecurity'", author: "Cyber Security Raad", date: "2021-05-14", level: "Adviesorgaan", type: "Rapport", url: "https://www.cybersecurityraad.nl/documenten/adviezen/2021/05/14/csr-advies-nederlandse-digitale-autonomie-en-cybersecurity---csr-advies-2021-nr.-3", description: "Nederlandse digitale autonomie staat 'onder druk'. Advies: maak digitale autonomie 'chefsache'." },
+      { id: 52, title: "Toetsingskader digitale autonomie en cybersecurity (Handreiking)", author: "Cyber Security Raad", date: "2021-09-28", level: "Adviesorgaan", type: "Uitvoeringsplan", url: "https://www.cybersecurityraad.nl/actueel/nieuws/2021/09/28/handreiking-toetsingskader-digitale-autonomie-en-cybersecurity-beschikbaar-gesteld", description: "Praktisch toetsingskader voor organisaties om digitale autonomie en cybersecurity te beoordelen." },
+      { id: 53, title: "Opgave AI: De nieuwe systeemtechnologie", author: "WRR (Rapport nr. 105)", date: "2021-11-11", level: "Adviesorgaan", type: "Rapport", url: "https://nlaic.com/en/news/wrr-report-the-task-for-ai-the-new-systems-technology/", description: "WRR analyseert AI als systeemtechnologie en afhankelijkheid van niet-Europese AI-technologieën." },
+      { id: 54, title: "Bridging the Dutch and European Digital Sovereignty Gap", author: "TNO", date: "2022-03-01", level: "Adviesorgaan", type: "Rapport", url: "https://www.tno.nl/en/newsroom/insights/2022/06/strengthening-digital-sovereignty-makes/", description: "Analyseert de soevereiniteitskloof: >90% Europese data op US servers. Kwetsbaarheden per technologielaag." },
+      { id: 55, title: "Open Strategic Autonomy: The Digital Dimension", author: "Clingendael", date: "2023-01-01", level: "Adviesorgaan", type: "Rapport", url: "https://www.clingendael.org/publication/nederland-en-de-eu-zet-op-cloudsoevereiniteit", description: "Analyseert digitale dimensie van open strategische autonomie met 11-laags Digital Technology Stack model." },
+      { id: 56, title: "Too late to act? Europe's quest for cloud sovereignty", author: "Clingendael (in opdracht AIVD)", date: "2024-03-01", level: "Adviesorgaan", type: "Rapport", url: "https://www.rijksoverheid.nl/documenten/kamerstukken/2024/04/23/kamerbrief-inzake-clingendael-rapport-over-cloud", description: "Amerikaanse cloudaanbieders: 70–80% marktaandeel. Advies welke data bij Europese providers moet blijven." },
+      { id: 57, title: "Strengthening Digital Economic Security in Europe", author: "Clingendael (voor EZK)", date: "2024-03-01", level: "Adviesorgaan", type: "Rapport", url: "https://www.rijksoverheid.nl/documenten/rapporten/2023/10/31/strenghtening-digital-economic-security-in-europe", description: "Vergelijkt digitale autonomiebeleid van 6 landen. Input voor de DOSA-agenda." },
+      { id: 58, title: "Nederland in een fragmenterende wereldorde", author: "WRR (Rapport nr. 109)", date: "2024-07-01", level: "Adviesorgaan", type: "Rapport", url: "https://www.wrr.nl/binaries/wrr/documenten/rapporten/2024/07/01/nederland-in-een-fragmenterende-wereldorde/WRR+rapport+nr+109+Nederland+in+een+fragmenterende+wereldorde.pdf", description: "Geopolitieke fragmentatie: digitale soevereiniteit als onderdeel van het 3W-kader (Weerbaarheid, Welvaart, Waarden)." },
+      { id: 59, title: "Voorzie in digitale autonomie (Bericht aan het Parlement)", author: "Rathenau Instituut", date: "2024-12-01", level: "Adviesorgaan", type: "Rapport", url: "https://www.rathenau.nl/nl/berichten-aan-het-parlement/voorzie-digitale-autonomie", description: "Acht aanbevelingen om digitale afhankelijkheid terug te dringen, inclusief langetermijnstrategie en inkoopverplichtingen." },
+      { id: 60, title: "Van digitale afhankelijkheid naar digitale autonomie (drieluik)", author: "Rathenau Instituut", date: "2025-07-01", level: "Adviesorgaan", type: "Rapport", url: "https://www.rathenau.nl/nl/digitalisering/naar-een-nieuwe-verhouding-tot-technologiebedrijven/van-digitale-afhankelijkheid-naar-digitale-autonomie", description: "Driedelig rapport: machtsposities big tech, afhankelijkheid in 5 publieke domeinen, opties voor autonomie." },
+      { id: 61, title: "Koers zetten richting digitale autonomie", author: "Rathenau Instituut", date: "2025-07-01", level: "Adviesorgaan", type: "Rapport", url: "https://openresearch.amsterdam/image/2025/7/16/koers_zetten_richting_digitale_autonomie_rathenau_instituut-354205581.pdf", description: "Beleidsopties voor digitale autonomie in onderwijs, wetenschap, zorg, overheid en nieuwsmedia." },
+    ];
+
+    /* =========================================================
+       CONSTANTS
+    ========================================================= */
+    const LEVEL_COLORS = {
+      "EU":           { bg: "#1a3a5c", text: "#e8f0fe", border: "#2d5f8a" },
+      "Rijksoverheid":{ bg: "#c75000", text: "#fff5f0", border: "#e06820" },
+      "Gemeente":     { bg: "#1a6b3c", text: "#eaf7ef", border: "#2a8f52" },
+      "Adviesorgaan": { bg: "#6b3fa0", text: "#f3eefa", border: "#8a5fc0" },
+    };
+
+    const PHASES = [
+      { id: 1, label: "Fundament",          period: "2019–2021",   desc: "EU conceptueel kader · NL 'open, tenzij' · Delftse principes" },
+      { id: 2, label: "Strategie",          period: "2022–2023",   desc: "DOSA-agenda · Werkagenda · Rijksbreed cloudbeleid" },
+      { id: 3, label: "Verdieping",         period: "2024",        desc: "TNO/Clingendael/Rathenau analyses · Amsterdam-initiatief" },
+      { id: 4, label: "Crisis",             period: "vroeg 2025",  desc: "Rekenkamer-rapport · 9 Kamermoties · Rijkscloud-debat" },
+      { id: 5, label: "Institutionalisering",period: "laat 2025+", desc: "NDS · VNG-resolutie 99,44% · Amsterdam 'autonoom, tenzij'" },
+    ];
+
+    const TYPE_ICONS = {
+      "Strategie":     "📋",
+      "Rapport":       "📊",
+      "Kamerbrief":    "✉️",
+      "Motie":         "🗳️",
+      "Raadsbesluit":  "⚖️",
+      "Uitvoeringsplan":"🗺️",
+    };
+
+    /* =========================================================
+       HELPERS
+    ========================================================= */
+    function getPhase(dateStr) {
+      const d = new Date(dateStr);
+      const year = d.getFullYear();
+      const month = d.getMonth() + 1;
+      if (year < 2022) return 1;
+      if (year < 2024) return 2;
+      if (year < 2025) return 3;
+      if (year === 2025 && month <= 4) return 4;
+      return 5;
+    }
+
+    function formatDate(dateStr) {
+      const d = new Date(dateStr);
+      const months = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+      return `${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function formatCitation(doc) {
+      const year = new Date(doc.date).getFullYear();
+      return `${doc.author} (${year}). ${doc.title}. [${doc.type}]. ${doc.url}`;
+    }
+
+    /* =========================================================
+       SMALL COMPONENTS
+    ========================================================= */
+    function Tag({ label, color }) {
+      return (
+        <span style={{
+          display: "inline-block",
+          padding: "2px 8px",
+          borderRadius: "3px",
+          fontSize: "10px",
+          fontWeight: 700,
+          letterSpacing: "0.05em",
+          textTransform: "uppercase",
+          background: color.bg,
+          color: color.text,
+          border: `1px solid ${color.border}`,
+          whiteSpace: "nowrap",
+          flexShrink: 0,
+        }}>{label}</span>
+      );
+    }
+
+    function FilterBtn({ active, onClick, children, title }) {
+      const [hovered, setHovered] = React.useState(false);
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          title={title}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          style={{
+            padding: "4px 11px",
+            borderRadius: "4px",
+            border: `1px solid ${active ? "#4a9eff" : hovered ? "#3a4a5e" : "#2a3444"}`,
+            background: active ? "#1a2e44" : "transparent",
+            color: active ? "#8ac4ff" : hovered ? "#a0b0c4" : "#6b7d94",
+            fontSize: "12px",
+            fontWeight: 500,
+            cursor: "pointer",
+            transition: "all 0.12s",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
+          }}
+        >{children}</button>
+      );
+    }
+
+    function CopyButton({ text }) {
+      const [copied, setCopied] = React.useState(false);
+      const handle = async (e) => {
+        e.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2200);
+        } catch (_) {}
+      };
+      return (
+        <button
+          type="button"
+          onClick={handle}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            fontSize: "11px",
+            color: copied ? "#4caf85" : "#5a6b80",
+            background: "transparent",
+            border: `1px solid ${copied ? "#2a5a46" : "#2a3444"}`,
+            borderRadius: "4px",
+            padding: "4px 10px",
+            cursor: "pointer",
+            transition: "all 0.15s",
+          }}
+        >
+          {copied ? "✓ Gekopieerd" : "⎘ Citaat"}
+        </button>
+      );
+    }
+
+    /* =========================================================
+       DOC CARD
+    ========================================================= */
+    function DocCard({ doc, isExpanded, onToggle, timeline }) {
+      const lc = LEVEL_COLORS[doc.level] || LEVEL_COLORS.EU;
+      const label = doc.level === "Adviesorgaan" ? "Advies" : doc.level;
+
+      const expandedContent = (
+        <div style={{
+          marginTop: 10,
+          padding: "12px 14px",
+          background: "#0d111a",
+          borderRadius: "6px",
+          border: "1px solid #1e2736",
+          animation: "fadeIn 0.18s ease",
+        }}>
+          <p style={{
+            margin: "0 0 10px",
+            fontSize: "13px",
+            lineHeight: 1.65,
+            color: "#a0b0c4",
+          }}>{doc.description}</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <a
+              href={doc.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={e => e.stopPropagation()}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                fontSize: "12px",
+                color: "#4a9eff",
+                textDecoration: "none",
+                fontWeight: 600,
+                padding: "5px 12px",
+                background: "#1a2e44",
+                borderRadius: "4px",
+                border: "1px solid #2a4a6a",
+              }}
+            >Bekijk document →</a>
+            <CopyButton text={formatCitation(doc)} />
+          </div>
+        </div>
+      );
+
+      if (timeline) {
+        return (
+          <div
+            onClick={onToggle}
+            style={{
+              padding: "10px 12px",
+              borderRadius: "6px",
+              border: `1px solid ${isExpanded ? "#2a3850" : "#1a2030"}`,
+              borderLeft: `3px solid ${lc.border}`,
+              marginBottom: "5px",
+              cursor: "pointer",
+              background: isExpanded ? "#0f131e" : "transparent",
+              transition: "background 0.1s, border-color 0.1s",
+              animation: "fadeSlideIn 0.22s ease both",
+            }}
+            onMouseEnter={e => { if (!isExpanded) e.currentTarget.style.background = "#0d1118"; }}
+            onMouseLeave={e => { if (!isExpanded) e.currentTarget.style.background = "transparent"; }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 3 }}>
+                  <Tag label={label} color={lc} />
+                  <span style={{ fontSize: "11px", color: "#5a6b80" }}>{TYPE_ICONS[doc.type] || "📄"} {doc.type}</span>
+                  <span style={{ fontSize: "10px", color: "#3a4a5e", marginLeft: "auto", flexShrink: 0, fontFamily: "'JetBrains Mono', monospace" }}>{formatDate(doc.date)}</span>
+                </div>
+                <div style={{ fontSize: "13px", fontWeight: 600, color: "#dde6f2", lineHeight: 1.35 }}>{doc.title}</div>
+                <div style={{ fontSize: "11px", color: "#5a6b80", marginTop: 2 }}>{doc.author}</div>
+                {isExpanded && expandedContent}
+              </div>
+              <div style={{
+                fontSize: "12px", color: "#3a4a5e", flexShrink: 0, paddingTop: 2,
+                transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)",
+                transition: "transform 0.2s",
+              }}>▸</div>
+            </div>
+          </div>
+        );
+      }
+
+      // List mode
+      return (
+        <div
+          onClick={onToggle}
+          style={{
+            borderBottom: "1px solid #161d28",
+            padding: "13px 0",
+            cursor: "pointer",
+            transition: "background 0.1s",
+            animation: "fadeSlideIn 0.22s ease both",
+          }}
+          onMouseEnter={e => e.currentTarget.style.background = "#0d1118"}
+          onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+        >
+          <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+            <div style={{
+              minWidth: 64, fontSize: "11px", color: "#3a4a5e", paddingTop: 3,
+              textAlign: "right", flexShrink: 0, fontFamily: "'JetBrains Mono', monospace",
+            }}>{formatDate(doc.date)}</div>
+
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 4 }}>
+                <Tag label={label} color={lc} />
+                <span style={{ fontSize: "11px", color: "#5a6b80" }}>{TYPE_ICONS[doc.type] || "📄"} {doc.type}</span>
+              </div>
+              <h3 style={{
+                margin: "3px 0 2px", fontSize: "14px", fontWeight: 600,
+                color: "#e8edf4", lineHeight: 1.35,
+              }}>{doc.title}</h3>
+              <div style={{ fontSize: "12px", color: "#6b7d94" }}>{doc.author}</div>
+              {isExpanded && expandedContent}
+            </div>
+
+            <div style={{
+              fontSize: "13px", color: "#3a4a5e", paddingTop: 3, flexShrink: 0,
+              transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)",
+              transition: "transform 0.2s",
+            }}>▸</div>
+          </div>
+        </div>
+      );
+    }
+
+    /* =========================================================
+       TIMELINE VIEW
+    ========================================================= */
+    function TimelineView({ docs, expandedId, onToggle }) {
+      const byYear = useMemo(() => {
+        const groups = {};
+        docs.forEach(doc => {
+          const y = String(new Date(doc.date).getFullYear());
+          if (!groups[y]) groups[y] = [];
+          groups[y].push(doc);
+        });
+        return Object.entries(groups).sort(([a], [b]) => Number(b) - Number(a));
+      }, [docs]);
+
+      return (
+        <div style={{ position: "relative", paddingLeft: 52 }}>
+          {/* Vertical rail */}
+          <div style={{
+            position: "absolute", left: 18, top: 0, bottom: 0, width: 2,
+            background: "linear-gradient(180deg, #2a3a50 0%, #1a2535 60%, transparent 100%)",
+            pointerEvents: "none",
+          }} />
+
+          {byYear.map(([year, yearDocs]) => (
+            <div key={year}>
+              {/* Year marker */}
+              <div style={{ position: "relative", display: "flex", alignItems: "center", padding: "22px 0 10px" }}>
+                <div style={{
+                  position: "absolute", left: -52, width: 38, textAlign: "right",
+                  fontSize: "11px", fontFamily: "'JetBrains Mono', monospace",
+                  fontWeight: 700, color: "#4a7090", letterSpacing: "0.02em",
+                }}>{year}</div>
+                {/* Year dot */}
+                <div style={{
+                  position: "absolute", left: -25,
+                  width: 10, height: 10, borderRadius: "50%",
+                  background: "#4a9eff", boxShadow: "0 0 8px #4a9eff55",
+                }} />
+                {/* Separator line */}
+                <div style={{
+                  flex: 1, height: 1,
+                  background: "linear-gradient(90deg, #2a3a50 0%, transparent 100%)",
+                }} />
+              </div>
+
+              {/* Docs for this year */}
+              {yearDocs.map(doc => (
+                <div key={doc.id} style={{ position: "relative" }}>
+                  {/* Doc dot */}
+                  <div style={{
+                    position: "absolute", left: -26, top: 18,
+                    width: 8, height: 8, borderRadius: "50%",
+                    border: `2px solid ${(LEVEL_COLORS[doc.level] || LEVEL_COLORS.EU).border}`,
+                    background: "#0c0f14",
+                  }} />
+                  <DocCard
+                    doc={doc}
+                    isExpanded={expandedId === doc.id}
+                    onToggle={() => onToggle(doc.id)}
+                    timeline={true}
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    /* =========================================================
+       APP
+    ========================================================= */
+    function App() {
+      const [search, setSearch]           = useState("");
+      const [levelFilter, setLevelFilter] = useState("Alle");
+      const [typeFilter,  setTypeFilter]  = useState("Alle");
+      const [phaseFilter, setPhaseFilter] = useState(0);      // 0 = all phases
+      const [sortBy,      setSortBy]      = useState("date-desc");
+      const [viewMode,    setViewMode]    = useState("list");  // "list" | "timeline"
+      const [expandedId,  setExpandedId]  = useState(null);
+      const searchRef = useRef(null);
+
+      // Keyboard shortcuts
+      useEffect(() => {
+        const handler = (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+            e.preventDefault();
+            searchRef.current?.focus();
+          }
+          if (e.key === "Escape") {
+            if (search) { setSearch(""); }
+            else { searchRef.current?.blur(); }
+          }
+        };
+        window.addEventListener("keydown", handler);
+        return () => window.removeEventListener("keydown", handler);
+      }, [search]);
+
+      const levels = ["Alle", "EU", "Rijksoverheid", "Gemeente", "Adviesorgaan"];
+      const types  = useMemo(() => ["Alle", ...Array.from(new Set(DOCUMENTS.map(d => d.type)))], []);
+
+      const stats = useMemo(() => {
+        const byLevel = {};
+        levels.slice(1).forEach(l => { byLevel[l] = DOCUMENTS.filter(d => d.level === l).length; });
+        const byPhase = {};
+        PHASES.forEach(p => { byPhase[p.id] = DOCUMENTS.filter(d => getPhase(d.date) === p.id).length; });
+        return { total: DOCUMENTS.length, byLevel, byPhase };
+      }, []);
+
+      const hasActiveFilters = levelFilter !== "Alle" || typeFilter !== "Alle" || phaseFilter !== 0 || search !== "";
+
+      const clearFilters = useCallback(() => {
+        setSearch(""); setLevelFilter("Alle"); setTypeFilter("Alle"); setPhaseFilter(0);
+        searchRef.current?.focus();
+      }, []);
+
+      const filtered = useMemo(() => {
+        const q = search.toLowerCase();
+        let docs = DOCUMENTS.filter(d => {
+          const ms = !q || d.title.toLowerCase().includes(q) || d.description.toLowerCase().includes(q) || d.author.toLowerCase().includes(q) || d.type.toLowerCase().includes(q);
+          const ml = levelFilter === "Alle" || d.level === levelFilter;
+          const mt = typeFilter  === "Alle" || d.type  === typeFilter;
+          const mp = phaseFilter === 0      || getPhase(d.date) === phaseFilter;
+          return ms && ml && mt && mp;
+        });
+        // Timeline always date-desc; list respects sortBy
+        const sortFn = viewMode === "timeline"
+          ? (a, b) => new Date(b.date) - new Date(a.date)
+          : sortBy === "date-desc" ? (a,b) => new Date(b.date) - new Date(a.date)
+          : sortBy === "date-asc"  ? (a,b) => new Date(a.date) - new Date(b.date)
+          : sortBy === "title"     ? (a,b) => a.title.localeCompare(b.title)
+          : sortBy === "author"    ? (a,b) => a.author.localeCompare(b.author)
+          : () => 0;
+        return [...docs].sort(sortFn);
+      }, [search, levelFilter, typeFilter, phaseFilter, sortBy, viewMode]);
+
+      const handleToggle = useCallback((id) => {
+        setExpandedId(prev => prev === id ? null : id);
+      }, []);
+
+      const activePhase = PHASES.find(p => p.id === phaseFilter);
+
+      return (
+        <div style={{ minHeight: "100vh", background: "#0c0f14", color: "#cdd6e0", fontFamily: "'DM Sans', sans-serif" }}>
+
+          {/* ── HEADER ── */}
+          <header style={{
+            borderBottom: "1px solid #1a2430",
+            padding: "26px 24px 18px",
+            background: "linear-gradient(180deg, #0e1218 0%, #0c0f14 100%)",
+          }}>
+            <div style={{ maxWidth: 960, margin: "0 auto" }}>
+              {/* Title */}
+              <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+                <h1 style={{
+                  margin: 0, fontSize: 22, fontWeight: 700, color: "#f0f4f8",
+                  fontFamily: "'JetBrains Mono', monospace", letterSpacing: "-0.02em",
+                }}>
+                  <span style={{ color: "#4a9eff" }}>digitale</span>soevereiniteit
+                </h1>
+                <span style={{ fontSize: 12, color: "#4a5a6e" }}>
+                  overheidsdocumenten over digitale autonomie &amp; soevereiniteit
+                </span>
+              </div>
+
+              {/* Level stats */}
+              <div style={{ display: "flex", gap: 14, marginTop: 13, flexWrap: "wrap", fontSize: 12, alignItems: "center" }}>
+                <span style={{ color: "#7a8da4" }}>
+                  <strong style={{ color: "#f0f4f8", fontSize: 16, fontFamily: "'JetBrains Mono', monospace" }}>{stats.total}</strong> documenten
+                </span>
+                {Object.entries(stats.byLevel).map(([level, count]) => (
+                  <span key={level} style={{ color: "#5a6b80" }}>
+                    <span style={{ color: LEVEL_COLORS[level].border }}>●</span>{" "}
+                    <span style={{ color: "#8a9bb0" }}>{count}</span>{" "}
+                    {level === "Adviesorgaan" ? "Advies" : level === "Rijksoverheid" ? "Rijk" : level}
+                  </span>
+                ))}
+              </div>
+
+              {/* Phase pills (decorative, header) */}
+              <div style={{ display: "flex", gap: 4, marginTop: 11, flexWrap: "wrap", alignItems: "center" }}>
+                <span style={{ fontSize: 10, color: "#2e3e50", marginRight: 3, fontFamily: "'JetBrains Mono', monospace" }}>fasen →</span>
+                {PHASES.map(p => (
+                  <span
+                    key={p.id}
+                    title={`Fase ${p.id} · ${p.period}: ${p.desc}`}
+                    style={{
+                      fontSize: 10, color: "#3a4e62", background: "#0f151e",
+                      border: "1px solid #1a2535", borderRadius: 3,
+                      padding: "2px 7px", fontFamily: "'JetBrains Mono', monospace",
+                      cursor: "default",
+                    }}
+                  >
+                    {p.id}·{p.label.substring(0,5)} <span style={{ color: "#253545" }}>({stats.byPhase[p.id]})</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </header>
+
+          {/* ── STICKY FILTERS ── */}
+          <div style={{
+            position: "sticky", top: 0, zIndex: 100,
+            background: "#0c0f14ee", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
+            borderBottom: "1px solid #1a2430",
+            padding: "11px 24px",
+          }}>
+            <div style={{ maxWidth: 960, margin: "0 auto" }}>
+
+              {/* Search */}
+              <div style={{ position: "relative", marginBottom: 9 }}>
+                <input
+                  ref={searchRef}
+                  type="text"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Zoek op titel, auteur of beschrijving… (⌘K · Esc)"
+                  style={{
+                    width: "100%", padding: "9px 34px 9px 36px",
+                    background: "#141921", border: "1px solid #2a3444",
+                    borderRadius: 6, color: "#e8edf4", fontSize: 13,
+                    outline: "none", transition: "border-color 0.15s",
+                  }}
+                  onFocus={e => e.target.style.borderColor = "#4a9eff"}
+                  onBlur={e => e.target.style.borderColor = "#2a3444"}
+                />
+                <span style={{
+                  position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)",
+                  fontSize: 15, color: "#4a5a6e", pointerEvents: "none",
+                }}>⌕</span>
+                {search && (
+                  <button type="button" onClick={() => setSearch("")} style={{
+                    position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)",
+                    background: "none", border: "none", color: "#5a6b80", cursor: "pointer",
+                    fontSize: 14, padding: "0 2px", lineHeight: 1,
+                  }}>✕</button>
+                )}
+              </div>
+
+              {/* Row 1: level + type + sort + view toggle */}
+              <div className="filter-row" style={{ marginBottom: 6 }}>
+                {levels.map(l => (
+                  <FilterBtn key={l} active={levelFilter === l} onClick={() => setLevelFilter(l)}>
+                    {l === "Alle" ? "Alle niveaus" : l}
+                  </FilterBtn>
+                ))}
+                <span style={{ color: "#1e2a36", alignSelf: "center", margin: "0 1px", flexShrink: 0 }}>│</span>
+                <select
+                  value={typeFilter}
+                  onChange={e => setTypeFilter(e.target.value)}
+                  style={{
+                    padding: "4px 8px", background: "#141921",
+                    border: `1px solid ${typeFilter !== "Alle" ? "#4a9eff" : "#2a3444"}`,
+                    borderRadius: 4, color: typeFilter !== "Alle" ? "#8ac4ff" : "#7a8da4",
+                    fontSize: 12, cursor: "pointer", flexShrink: 0,
+                  }}
+                >
+                  {types.map(t => <option key={t} value={t}>{t === "Alle" ? "Alle typen" : `${TYPE_ICONS[t] || "📄"} ${t}`}</option>)}
+                </select>
+                <select
+                  value={sortBy}
+                  onChange={e => setSortBy(e.target.value)}
+                  disabled={viewMode === "timeline"}
+                  style={{
+                    padding: "4px 8px", background: "#141921", border: "1px solid #2a3444",
+                    borderRadius: 4, color: viewMode === "timeline" ? "#2a3a4e" : "#7a8da4",
+                    fontSize: 12, cursor: viewMode === "timeline" ? "not-allowed" : "pointer",
+                    flexShrink: 0,
+                  }}
+                >
+                  <option value="date-desc">Nieuwste eerst</option>
+                  <option value="date-asc">Oudste eerst</option>
+                  <option value="title">Titel A→Z</option>
+                  <option value="author">Auteur A→Z</option>
+                </select>
+                <span style={{ color: "#1e2a36", alignSelf: "center", margin: "0 1px", flexShrink: 0 }}>│</span>
+                <FilterBtn active={viewMode === "list"}     onClick={() => setViewMode("list")}>≡ Lijst</FilterBtn>
+                <FilterBtn active={viewMode === "timeline"} onClick={() => setViewMode("timeline")}>⊢ Tijdlijn</FilterBtn>
+              </div>
+
+              {/* Row 2: phase filter + result count + clear */}
+              <div className="filter-row">
+                <span style={{ fontSize: 10, color: "#2e3e50", flexShrink: 0, fontFamily: "'JetBrains Mono', monospace" }}>fase:</span>
+                <FilterBtn active={phaseFilter === 0} onClick={() => setPhaseFilter(0)}>Alle</FilterBtn>
+                {PHASES.map(p => (
+                  <FilterBtn
+                    key={p.id}
+                    active={phaseFilter === p.id}
+                    onClick={() => setPhaseFilter(p.id)}
+                    title={`${p.label} (${p.period}): ${p.desc}`}
+                  >
+                    {p.id}· {p.label}{" "}
+                    <span style={{ fontSize: 10, color: phaseFilter === p.id ? "#5a9eff" : "#2e3e50", marginLeft: 2 }}>
+                      ({stats.byPhase[p.id]})
+                    </span>
+                  </FilterBtn>
+                ))}
+
+                {/* Spacer + count + clear */}
+                <span style={{ marginLeft: "auto", fontSize: 11, color: "#3a4e62", flexShrink: 0, whiteSpace: "nowrap", fontFamily: "'JetBrains Mono', monospace" }}>
+                  {filtered.length}{filtered.length !== DOCUMENTS.length && `/${DOCUMENTS.length}`}
+                </span>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    style={{
+                      fontSize: 11, color: "#c06050", background: "transparent",
+                      border: "1px solid #3a2020", borderRadius: 4,
+                      padding: "3px 9px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap",
+                    }}
+                  >✕ wis filters</button>
+                )}
+              </div>
+
+              {/* Active phase description hint */}
+              {activePhase && (
+                <div style={{
+                  marginTop: 7, fontSize: 11, color: "#3a5070",
+                  fontFamily: "'JetBrains Mono', monospace",
+                  animation: "fadeIn 0.2s ease",
+                }}>
+                  fase {activePhase.id} · {activePhase.period} — {activePhase.desc}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ── MAIN CONTENT ── */}
+          <main style={{ maxWidth: 960, margin: "0 auto", padding: "16px 24px 80px" }}>
+            {filtered.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "60px 0", color: "#3a4a5e" }}>
+                <div style={{ fontSize: 36, marginBottom: 12, opacity: 0.4 }}>∅</div>
+                <div style={{ fontSize: 14, color: "#4a5a6e", marginBottom: 14 }}>Geen documenten gevonden.</div>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  style={{
+                    fontSize: 12, color: "#4a9eff", background: "transparent",
+                    border: "1px solid #2a4060", borderRadius: 4,
+                    padding: "6px 16px", cursor: "pointer",
+                  }}
+                >Wis alle filters</button>
+              </div>
+            ) : viewMode === "timeline" ? (
+              <TimelineView docs={filtered} expandedId={expandedId} onToggle={handleToggle} />
+            ) : (
+              <div>
+                {filtered.map((doc, i) => (
+                  <div key={doc.id} style={{ animationDelay: `${Math.min(i * 0.018, 0.35)}s` }}>
+                    <DocCard
+                      doc={doc}
+                      isExpanded={expandedId === doc.id}
+                      onToggle={() => handleToggle(doc.id)}
+                      timeline={false}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </main>
+
+          {/* ── FOOTER ── */}
+          <footer style={{
+            borderTop: "1px solid #161d28",
+            padding: "18px 24px",
+            textAlign: "center",
+            fontSize: 11,
+            color: "#253545",
+            lineHeight: 1.7,
+          }}>
+            Inventarisatie overheidsdocumenten digitale autonomie &amp; soevereiniteit (2019–2026)
+            {" · "}Samengesteld maart 2026
+            {" · "}Data op basis van openbare bronnen
+            <br />
+            <span style={{ color: "#1e2d3d" }}>
+              Gepubliceerd via{" "}
+              <a href="https://pages.github.com" target="_blank" rel="noopener noreferrer"
+                style={{ color: "#2a4a6a", textDecoration: "none" }}
+                onMouseEnter={e => e.currentTarget.style.color = "#4a9eff"}
+                onMouseLeave={e => e.currentTarget.style.color = "#2a4a6a"}
+              >GitHub Pages</a>
+            </span>
+          </footer>
+        </div>
+      );
+    }
+
+    /* ── Mount ── */
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
